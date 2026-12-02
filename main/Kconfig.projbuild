@@ -1,0 +1,11 @@
+menu "Gateway settings"
+config GW_SSID
+    string "Wi-Fi SSID"
+    default ""
+config GW_PASSWORD
+    string "Wi-Fi password"
+    default ""
+config GW_BROKER
+    string "MQTT broker URI on the lab LAN"
+    default "mqtt://192.168.1.20:1883"
+endmenu
