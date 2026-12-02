@@ -24,6 +24,7 @@ def main():
     query = bytes.fromhex("01 03 00 00 00 01 84 0a")
     data = bytes([1, 3, 2]) + struct.pack(">h", args.deci_c)
     with serial.Serial(args.port, 9600, parity=serial.PARITY_EVEN, timeout=0.15) as bus:
+        print(f"Listening on {args.port}", flush=True)
         pending = bytearray()
         while True:
             pending.extend(bus.read(1))

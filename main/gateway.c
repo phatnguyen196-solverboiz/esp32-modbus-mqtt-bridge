@@ -13,6 +13,7 @@
 #include "mqtt_client.h"
 #include "nvs_flash.h"
 #include "rtu.h"
+#include "reading.h"
 
 enum { PORT = UART_NUM_1, TX = 17, RX = 16, DIR = 25, CONNECTED = 1 };
 static esp_mqtt_client_handle_t client;
@@ -80,7 +81,7 @@ static void start_bus(void)
     ESP_ERROR_CHECK(uart_set_mode(PORT, UART_MODE_RS485_HALF_DUPLEX));
 }
 
-static bool poll_register(int *value)
+bool poll_register(int *value)
 {
     uint8_t request[8], reply[8];
     rtu_request(request);
@@ -92,6 +93,16 @@ static bool poll_register(int *value)
     return size > 0 && rtu_temperature(reply, (size_t)size, value);
 }
 
+void meter_retry_delay(void)
+{
+    vTaskDelay(pdMS_TO_TICKS(50));
+}
+
+int64_t meter_now_ms(void)
+{
+    return esp_timer_get_time() / 1000;
+}
+
 void app_main(void)
 {
     status = xEventGroupCreate();
@@ -100,23 +111,8 @@ void app_main(void)
     start_network();
     int64_t last_good = -1;
     for (;;) {
-        int value = 0;
-        bool ok = poll_register(&value);
-        if (!ok) {
-            vTaskDelay(pdMS_TO_TICKS(50));
-            ok = poll_register(&value);
-        }
-        int64_t now = esp_timer_get_time() / 1000;
         char payload[128];
-        if (ok) {
-            last_good = now;
-            snprintf(payload, sizeof(payload),
-                     "{\"quality\":\"good\",\"temperature_deci_c\":%d,\"age_ms\":0}", value);
-        } else {
-            int64_t age = last_good < 0 ? -1 : now - last_good;
-            snprintf(payload, sizeof(payload),
-                     "{\"quality\":\"stale\",\"temperature_deci_c\":null,\"age_ms\":%" PRId64 "}", age);
-        }
+        next_reading(&last_good, payload, sizeof(payload));
         puts(payload);
         if (xEventGroupGetBits(status) & CONNECTED)
             esp_mqtt_client_publish(client, telemetry, payload, 0, 1, 1);

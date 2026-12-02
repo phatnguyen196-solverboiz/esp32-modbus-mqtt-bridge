@@ -29,8 +29,12 @@ A valid response produces `{"quality":"good","temperature_deci_c":235,"age_ms":0
 ```sh
 gcc -std=c11 -Wall -Wextra -Werror -Imain tests/test_core.c main/rtu.c -o test_rtu
 ./test_rtu
+gcc -std=c11 -Wall -Wextra -Werror -Imain tests/test_reading.c main/reading.c -o test_reading
+./test_reading
+# Linux, with pyserial installed
+python tests/test_meter.py
 ```
 
-Host tests exercise the exact request bytes, CRC, signed decoding, bad lengths and corrupt or exception replies. CI builds with empty credentials. On the bench also power-cycle the gateway, interrupt Wi-Fi and unplug the meter separately to distinguish network availability from meter quality.
+Host tests check every 16-bit register value, every single-bit error in a sample response, checksummed invalid headers, retry timing, stale JSON and recovery after a long outage. The Linux integration test runs the simulator CLI on a pseudo-terminal and checks silence after noise and the exact replies to two fragmented requests. CI builds with empty credentials. On the bench also power-cycle the gateway, interrupt Wi-Fi and unplug the meter separately to distinguish network availability from meter quality.
 
 [ESP-IDF half-duplex UART](https://docs.espressif.com/projects/esp-idf/en/v5.4.2/esp32/api-reference/peripherals/uart.html) · [ESP-MQTT](https://docs.espressif.com/projects/esp-idf/en/v5.4.2/esp32/api-reference/protocols/mqtt.html)
